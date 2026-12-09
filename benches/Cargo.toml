@@ -12,7 +12,7 @@ rand_chacha = "0.3.1"
 starknet-curve = { git = "https://github.com/xJonathanLEI/starknet-rs", tag = "starknet-curve/v0.4.2" }
 starknet-ff = { git = "https://github.com/xJonathanLEI/starknet-rs", tag = "starknet-ff/v0.3.7" }
 starknet-crypto = { git = "https://github.com/xJonathanLEI/starknet-rs", tag = "starknet-crypto/v0.6.2" }
-pathfinder-crypto = { git = "https://github.com/eqlabs/pathfinder.git" }
+pathfinder-crypto = { git = "https://github.com/eqlabs/pathfinder.git", tag = "v0.20.4" }
 
 lambdaworks-math.workspace = true
 lambdaworks-crypto.workspace = true

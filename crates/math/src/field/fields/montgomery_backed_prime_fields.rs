@@ -308,7 +308,7 @@ where
 
     fn from_hex(hex_string: &str) -> Result<Self::BaseType, CreationError> {
         let integer = Self::BaseType::from_hex(hex_string)?;
-        if integer > M::MODULUS {
+        if integer >= M::MODULUS {
             return Err(CreationError::RepresentativeOutOfRange);
         }
 
@@ -433,6 +433,7 @@ where
 
 #[cfg(test)]
 mod tests_u384_prime_fields {
+    use crate::errors::CreationError;
     use crate::field::element::FieldElement;
     use crate::field::errors::FieldError;
     use crate::field::fields::fft_friendly::stark_252_prime_field::Stark252PrimeField;
@@ -536,6 +537,44 @@ mod tests_u384_prime_fields {
         let y = U384F23Element::from(10_u64);
         let c = U384F23Element::from(110_u64);
         assert_eq!(x * y, c);
+    }
+
+    #[test]
+    fn from_hex_value_equal_to_modulus_is_error() {
+        // The modulus is 23 = 0x17. It is not in the range [0, p-1].
+        assert_eq!(
+            U384F23Element::from_hex("0x17"),
+            Err(CreationError::RepresentativeOutOfRange)
+        );
+    }
+
+    #[test]
+    fn from_hex_value_one_less_than_modulus_succeeds() {
+        assert_eq!(
+            U384F23Element::from_hex("0x16"),
+            Ok(U384F23Element::from(22_u64))
+        );
+    }
+
+    #[test]
+    fn from_hex_value_greater_than_modulus_is_error() {
+        assert_eq!(
+            U384F23Element::from_hex("0x18"),
+            Err(CreationError::RepresentativeOutOfRange)
+        );
+    }
+
+    #[test]
+    fn from_hex_stark252_modulus_is_error() {
+        type FE = FieldElement<Stark252PrimeField>;
+        assert_eq!(
+            FE::from_hex("0x800000000000011000000000000000000000000000000000000000000000001"),
+            Err(CreationError::RepresentativeOutOfRange)
+        );
+        assert_eq!(
+            FE::from_hex("0x800000000000011000000000000000000000000000000000000000000000000"),
+            Ok(-FE::one())
+        );
     }
 
     #[test]

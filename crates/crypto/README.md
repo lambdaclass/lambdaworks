@@ -8,7 +8,7 @@
 Add this to your `Cargo.toml`
 ```toml
 [dependencies]
-lambdaworks-crypto = "0.13.0"
+lambdaworks-crypto = "0.13.1"
 ```
 
 ## Structure

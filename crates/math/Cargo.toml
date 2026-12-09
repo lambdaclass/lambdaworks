@@ -36,8 +36,8 @@ const-random = "0.1.15"
 iai-callgrind.workspace = true
 proptest = "1.1.0"
 pprof = { version = "0.13.0", features = ["criterion", "flamegraph"] }
-p3-baby-bear = { git = "https://github.com/Plonky3/Plonky3" }
-p3-field = { git = "https://github.com/Plonky3/Plonky3" }
+p3-baby-bear = { git = "https://github.com/Plonky3/Plonky3", rev = "bc7f8d4" }
+p3-field = { git = "https://github.com/Plonky3/Plonky3", rev = "bc7f8d4" }
 rand = { version = "0.8.5", features = ["std"] }
 
 [features]
