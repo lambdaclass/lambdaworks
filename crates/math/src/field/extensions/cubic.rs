@@ -102,29 +102,26 @@ where
 
     /// Optimized squaring using Chung-Hasan SQR2 formula.
     /// (a0 + a1*v + a2*v²)² where v³ = Q::residue()
-    /// This requires 3 base field squares and 3 base field multiplications
-    /// instead of 6 multiplications from generic mul(a, a).
+    /// This requires 3 base field squares, 2 base field multiplications and
+    /// 2 multiplications by the residue. The a0*a2 cross term is obtained from
+    /// (a0 - a1 + a2)² instead of a direct multiplication.
     #[inline]
     fn square(a: &[FieldElement<F>; 3]) -> [FieldElement<F>; 3] {
         let s0 = a[0].square();
-        let s1 = a[1].square();
-        let s2 = a[2].square();
         let ab = &a[0] * &a[1];
+        let s1 = &ab + &ab;
+        let s2 = (&a[0] - &a[1] + &a[2]).square();
         let bc = &a[1] * &a[2];
-        let ac = &a[0] * &a[2];
+        let s3 = &bc + &bc;
+        let s4 = a[2].square();
         let q = Q::residue();
 
-        // c0 = s0 + q * 2bc
-        let two_bc = &bc + &bc;
-        let c0 = &s0 + &q * &two_bc;
-
-        // c1 = 2ab + q * s2
-        let two_ab = &ab + &ab;
-        let c1 = &two_ab + &q * &s2;
-
-        // c2 = 2ac + s1
-        let two_ac = &ac + &ac;
-        let c2 = two_ac + s1;
+        // c0 = a0² + q * 2a1a2
+        let c0 = &s0 + &q * &s3;
+        // c1 = 2a0a1 + q * a2²
+        let c1 = &s1 + &q * &s4;
+        // c2 = 2a0a1 + (a0 - a1 + a2)² + 2a1a2 - a0² - a2² = 2a0a2 + a1²
+        let c2 = s1 + s2 + s3 - s0 - s4;
 
         [c0, c1, c2]
     }
@@ -144,24 +141,15 @@ where
     /// Returns the multiplicative inverse of `a`
     #[inline]
     fn inv(a: &[FieldElement<F>; 3]) -> Result<[FieldElement<F>; 3], FieldError> {
-        let three = FieldElement::<F>::from(3_u64);
-        // Use square() instead of pow(2) and cube for pow(3)
-        let a0_sq = a[0].square();
-        let a1_sq = a[1].square();
-        let a2_sq = a[2].square();
-        let a0_cube = &a0_sq * &a[0];
-        let a1_cube = &a1_sq * &a[1];
-        let a2_cube = &a2_sq * &a[2];
-        let residue = Q::residue();
-        let residue_sq = residue.square();
-        let d = a0_cube + a1_cube * &residue + a2_cube * &residue_sq
-            - three * &a[0] * &a[1] * &a[2] * &residue;
+        let q = Q::residue();
+        // Cofactors of the adjugate: a^-1 = (c0 + c1*v + c2*v²) / N(a)
+        let c0 = a[0].square() - &q * (&a[1] * &a[2]);
+        let c1 = &q * a[2].square() - &a[0] * &a[1];
+        let c2 = a[1].square() - &a[0] * &a[2];
+        // Norm N(a) = a0*c0 + q * (a1*c2 + a2*c1)
+        let d = &a[0] * &c0 + &q * (&a[1] * &c2 + &a[2] * &c1);
         let inv = d.inv()?;
-        Ok([
-            (a0_sq - &a[1] * &a[2] * &residue) * &inv,
-            (-&a[0] * &a[1] + &a2_sq * &residue) * &inv,
-            (-&a[0] * &a[2] + a1_sq) * &inv,
-        ])
+        Ok([c0 * &inv, c1 * &inv, c2 * &inv])
     }
 
     /// Returns the division of `a` and `b`
@@ -294,6 +282,26 @@ mod tests {
     type MyFieldExtensionBackend = CubicExtensionField<U64PrimeField<ORDER_P>, MyCubicNonResidue>;
     #[allow(clippy::upper_case_acronyms)]
     type FEE = FieldElement<MyFieldExtensionBackend>;
+
+    #[test]
+    fn square_and_inv_match_mul_for_every_element() {
+        // Exhaustive over all 13^3 elements of the test extension field.
+        let zero = FEE::zero();
+        let one = FEE::one();
+        for a0 in 0..ORDER_P {
+            for a1 in 0..ORDER_P {
+                for a2 in 0..ORDER_P {
+                    let a = FEE::new([FE::new(a0), FE::new(a1), FE::new(a2)]);
+                    assert_eq!(a.square(), &a * &a);
+                    if a == zero {
+                        assert!(a.inv().is_err());
+                    } else {
+                        assert_eq!(&a * a.inv().unwrap(), one);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_add_1() {

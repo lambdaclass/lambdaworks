@@ -284,25 +284,14 @@ impl IsField for Degree6ExtensionField {
 
     #[inline]
     fn inv(a: &Self::BaseType) -> Result<Self::BaseType, FieldError> {
-        let a0_sq = a[0].square();
-        let a1_sq = a[1].square();
-        let a2_sq = a[2].square();
-        let a0_cube = &a0_sq * &a[0];
-        let a1_cube = &a1_sq * &a[1];
-        let a2_cube = &a2_sq * &a[2];
-
-        // 3 * a0 * a1 * (1+u) * a2 using addition chain: 3x = 2x + x
-        let a0_a1_a2_nr = &a[0] * &a[1] * mul_fp2_by_nonresidue(&a[2]);
-        let three_a0_a1_a2_nr = a0_a1_a2_nr.double() + a0_a1_a2_nr;
-
-        let d = a0_cube + mul_fp2_by_nonresidue(&a1_cube) + mul_fp2_by_residue_squared(&a2_cube)
-            - three_a0_a1_a2_nr;
+        // Cofactors of the adjugate: a^-1 = (c0 + c1*v + c2*v²) / N(a)
+        let c0 = a[0].square() - mul_fp2_by_nonresidue(&(&a[1] * &a[2]));
+        let c1 = mul_fp2_by_nonresidue(&a[2].square()) - &a[0] * &a[1];
+        let c2 = a[1].square() - &a[0] * &a[2];
+        // Norm N(a) = a0*c0 + (1+u) * (a1*c2 + a2*c1)
+        let d = &a[0] * &c0 + mul_fp2_by_nonresidue(&(&a[1] * &c2 + &a[2] * &c1));
         let inv = d.inv()?;
-        Ok([
-            (&a0_sq - mul_fp2_by_nonresidue(&(&a[1] * &a[2]))) * &inv,
-            (-&a[0] * &a[1] + mul_fp2_by_nonresidue(&a2_sq)) * &inv,
-            (-&a[0] * &a[2] + a1_sq) * &inv,
-        ])
+        Ok([c0 * &inv, c1 * &inv, c2 * &inv])
     }
 
     fn div(a: &Self::BaseType, b: &Self::BaseType) -> Result<Self::BaseType, FieldError> {
